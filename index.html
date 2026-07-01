@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditoría de Negocio Digital · Revolicuba</title>
+<style>
+  :root{
+    --bg:#0b0f17; --bg2:#111827; --card:#151b26; --line:#1f2937;
+    --txt:#e5e7eb; --muted:#94a3b8; --dim:#64748b;
+    --red:#ef4444; --amber:#f59e0b; --green:#10b981; --blue:#3b82f6; --purple:#a855f7;
+    --cuba-red:#cc0d1a; --cuba-blue:#002a8f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.55; -webkit-font-smoothing:antialiased}
+  a{color:var(--blue); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1200px; margin:0 auto; padding:32px 24px}
+  /* Header */
+  header.hero{
+    background:linear-gradient(135deg, rgba(204,13,26,0.15), rgba(0,42,143,0.15)), var(--bg2);
+    border:1px solid var(--line); border-radius:20px; padding:40px; margin-bottom:32px;
+    display:grid; grid-template-columns: 1fr auto; gap:32px; align-items:center;
+  }
+  header.hero h1{font-size:2.2rem; font-weight:800; letter-spacing:-.02em; margin-bottom:8px}
+  header.hero .sub{color:var(--muted); font-size:1.05rem}
+  header.hero .meta{color:var(--dim); font-size:.9rem; margin-top:16px}
+  .score-ring{
+    width:180px; height:180px; border-radius:50%;
+    background: conic-gradient(var(--red) 0deg, var(--red) 79deg, var(--line) 79deg);
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  .score-ring::after{
+    content:''; position:absolute; inset:14px; border-radius:50%; background:var(--bg2);
+  }
+  .score-ring .val{
+    position:relative; z-index:1; font-size:3rem; font-weight:800; line-height:1;
+  }
+  .score-ring .val small{font-size:1rem; color:var(--muted); font-weight:500; display:block; margin-top:6px}
+  .score-label{
+    display:inline-block; padding:4px 12px; border-radius:999px; font-size:.75rem; font-weight:600;
+    letter-spacing:.05em; text-transform:uppercase; margin-top:12px;
+  }
+  .critical{background:rgba(239,68,68,.15); color:var(--red); border:1px solid rgba(239,68,68,.3)}
+  .warn{background:rgba(245,158,11,.15); color:var(--amber); border:1px solid rgba(245,158,11,.3)}
+  .good{background:rgba(16,185,129,.15); color:var(--green); border:1px solid rgba(16,185,129,.3)}
+
+  /* Nav */
+  nav.toc{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 20px;
+    margin-bottom:24px; display:flex; flex-wrap:wrap; gap:8px;
+    position:sticky; top:12px; z-index:10; backdrop-filter:blur(8px);
+  }
+  nav.toc a{
+    font-size:.85rem; padding:6px 12px; border-radius:6px; color:var(--muted);
+    background:transparent; border:1px solid transparent;
+  }
+  nav.toc a:hover{color:var(--txt); background:var(--bg2); text-decoration:none; border-color:var(--line)}
+
+  section{margin-bottom:36px}
+  section h2{
+    font-size:1.5rem; font-weight:700; margin-bottom:16px; padding-bottom:12px;
+    border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px;
+  }
+  section h2 .num{
+    display:inline-flex; width:32px; height:32px; align-items:center; justify-content:center;
+    background:var(--card); border:1px solid var(--line); border-radius:8px; font-size:.9rem; color:var(--muted);
+  }
+
+  /* Executive summary */
+  .exec{
+    background:var(--card); border:1px solid var(--line); border-left:4px solid var(--red);
+    border-radius:12px; padding:24px; display:grid; gap:16px;
+  }
+  .exec p{color:var(--txt)}
+  .exec p strong{color:#fff}
+
+  /* Score grid */
+  .scores{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px;
+  }
+  .score-card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px;
+  }
+  .score-card .name{font-size:.85rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px}
+  .score-card .val{font-size:1.8rem; font-weight:700; margin-bottom:8px}
+  .score-card .bar{height:6px; background:var(--line); border-radius:3px; overflow:hidden}
+  .score-card .bar>div{height:100%; border-radius:3px; transition:width .3s}
+  .b-red>div{background:var(--red)}
+  .b-amber>div{background:var(--amber)}
+  .b-green>div{background:var(--green)}
+  .b-blue>div{background:var(--blue)}
+  .b-dim>div{background:var(--dim)}
+
+  /* Incoherences */
+  .incoherence{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:12px;
+    display:grid; grid-template-columns:auto 1fr auto; gap:16px; align-items:start;
+  }
+  .incoherence .prio{
+    width:8px; height:100%; border-radius:4px; min-height:60px;
+  }
+  .p-alta{background:var(--red)}
+  .p-media{background:var(--amber)}
+  .p-baja{background:var(--dim)}
+  .incoherence h4{font-size:1.05rem; margin-bottom:4px; color:#fff}
+  .incoherence .why{color:var(--muted); font-size:.9rem; margin-bottom:8px}
+  .incoherence .fix{color:var(--txt); font-size:.95rem; padding-top:8px; border-top:1px dashed var(--line)}
+  .incoherence .fix::before{content:'✓ Cómo corregir: '; color:var(--green); font-weight:600}
+  .incoherence .tag{
+    font-size:.7rem; font-weight:700; padding:4px 10px; border-radius:999px;
+    letter-spacing:.05em; text-transform:uppercase; align-self:flex-start;
+  }
+  .tag.alta{background:rgba(239,68,68,.15); color:var(--red)}
+  .tag.media{background:rgba(245,158,11,.15); color:var(--amber)}
+  .tag.baja{background:rgba(100,116,139,.15); color:var(--dim)}
+
+  /* Customer Journey */
+  .journey{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px;
+    overflow-x:auto;
+  }
+  .journey-flow{display:flex; gap:12px; min-width:800px; margin-bottom:24px}
+  .stage{
+    flex:1; background:var(--bg2); border:1px solid var(--line); border-radius:10px; padding:14px 12px;
+    position:relative; text-align:center; min-width:120px;
+  }
+  .stage:not(:last-child)::after{
+    content:'→'; position:absolute; right:-14px; top:50%; transform:translateY(-50%);
+    color:var(--dim); font-weight:700; font-size:1.1rem;
+  }
+  .stage .st-name{font-size:.85rem; font-weight:600; color:#fff; margin-bottom:6px}
+  .stage .st-state{font-size:.75rem; color:var(--muted); line-height:1.3}
+  .stage.missing{border-color:var(--red); background:rgba(239,68,68,.05)}
+  .stage.missing .st-name{color:var(--red)}
+  .stage.weak{border-color:var(--amber); background:rgba(245,158,11,.05)}
+  .stage.weak .st-name{color:var(--amber)}
+  .stage.ok{border-color:var(--green); background:rgba(16,185,129,.05)}
+  .stage.ok .st-name{color:var(--green)}
+  .journey-legend{
+    display:flex; gap:20px; font-size:.85rem; color:var(--muted); padding-top:16px; border-top:1px solid var(--line);
+  }
+  .journey-legend span{display:flex; align-items:center; gap:6px}
+  .dot{width:10px; height:10px; border-radius:50%}
+  .dot.miss{background:var(--red)}
+  .dot.w{background:var(--amber)}
+  .dot.o{background:var(--green)}
+
+  /* Area breakdown */
+  .area{
+    background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px;
+  }
+  .area-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--line)}
+  .area-head h3{font-size:1.15rem}
+  .area-head .score{font-size:1.6rem; font-weight:800}
+  .area-body{display:grid; grid-template-columns:1fr 1fr; gap:20px}
+  @media (max-width:720px){.area-body{grid-template-columns:1fr}}
+  .area-col h5{
+    font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:10px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .area-col ul{list-style:none; padding-left:0}
+  .area-col li{padding:6px 0 6px 20px; position:relative; font-size:.92rem; color:var(--txt)}
+  .area-col.good li::before{content:'✓'; position:absolute; left:0; color:var(--green); font-weight:700}
+  .area-col.bad li::before{content:'✗'; position:absolute; left:0; color:var(--red); font-weight:700}
+  .actions{margin-top:16px; padding-top:16px; border-top:1px dashed var(--line)}
+  .actions h5{font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--purple); margin-bottom:8px}
+  .actions ol{padding-left:20px; font-size:.92rem}
+  .actions li{padding:3px 0}
+
+  /* Action plan */
+  table{width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; border:1px solid var(--line)}
+  th{background:var(--bg2); text-align:left; padding:12px 14px; font-size:.8rem; text-transform:uppercase; color:var(--muted); letter-spacing:.05em; font-weight:600}
+  td{padding:14px; border-top:1px solid var(--line); font-size:.92rem; vertical-align:top}
+  td.prio-cell{width:110px}
+  .badge{display:inline-block; padding:3px 10px; border-radius:999px; font-size:.7rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase}
+  .b-red2{background:rgba(239,68,68,.15); color:var(--red)}
+  .b-amber2{background:rgba(245,158,11,.15); color:var(--amber)}
+  .b-green2{background:rgba(16,185,129,.15); color:var(--green)}
+  .b-blue2{background:rgba(59,130,246,.15); color:var(--blue)}
+
+  /* Quick wins */
+  .qw-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px}
+  .qw{
+    background:var(--card); border:1px solid var(--line); border-left:4px solid var(--green);
+    border-radius:12px; padding:20px;
+  }
+  .qw h4{font-size:1.05rem; margin-bottom:8px}
+  .qw .meta{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .qw .meta span{font-size:.75rem; padding:3px 10px; background:var(--bg2); border-radius:999px; color:var(--muted)}
+  .qw p{font-size:.9rem; color:var(--muted); margin-bottom:8px}
+
+  /* Comparison */
+  .comparison{overflow-x:auto}
+  .comparison table{min-width:700px}
+  .comparison td.check{text-align:center; font-size:1.2rem}
+  .yes{color:var(--green)}
+  .no{color:var(--red)}
+  .partial{color:var(--amber)}
+
+  /* Footer */
+  footer{
+    margin-top:48px; padding:24px; text-align:center; color:var(--dim); font-size:.85rem;
+    border-top:1px solid var(--line);
+  }
+  footer a{color:var(--muted)}
+
+  /* Print */
+  @media print{
+    body{background:white; color:#111}
+    nav.toc{display:none}
+    header.hero, .exec, .score-card, .incoherence, .area, .qw, .journey, table{
+      background:white; border:1px solid #ccc; color:#111;
+    }
+    section h2{color:#111; border-color:#ccc}
+  }
+
+  /* Responsive */
+  @media (max-width:720px){
+    header.hero{grid-template-columns:1fr; text-align:center}
+    header.hero h1{font-size:1.6rem}
+    .score-ring{margin:0 auto}
+    .wrap{padding:16px 12px}
+    .incoherence{grid-template-columns:auto 1fr; gap:12px}
+    .incoherence .tag{grid-column:1/-1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div>
+    <h1>Auditoría de Negocio Digital</h1>
+    <p class="sub"><strong style="color:#fff">Revolicuba</strong> — Marketplace de anuncios clasificados para Cuba</p>
+    <p class="meta">
+      🌐 <a href="https://revolicuba.com" target="_blank">revolicuba.com</a>
+      · Sector: Clasificados / marketplace P2P
+      · Auditoría: 1 de julio 2026
+    </p>
+    <span class="score-label critical">🚨 Nivel crítico — Rediseño estratégico urgente</span>
+  </div>
+  <div class="score-ring" style="background: conic-gradient(var(--red) 0deg, var(--red) 79.2deg, var(--line) 79.2deg);">
+    <div class="val">22<small>/ 100</small></div>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#resumen">Resumen</a>
+  <a href="#areas">Áreas</a>
+  <a href="#incoherencias">Incoherencias</a>
+  <a href="#journey">Customer Journey</a>
+  <a href="#ads">Ads</a>
+  <a href="#copy">Copy</a>
+  <a href="#google">Google Business</a>
+  <a href="#detalle">Desglose</a>
+  <a href="#plan">Plan de acción</a>
+  <a href="#quickwins">Quick wins</a>
+  <a href="#competencia">Competencia</a>
+</nav>
+
+<!-- ============ RESUMEN EJECUTIVO ============ -->
+<section id="resumen">
+  <h2><span class="num">1</span> Resumen ejecutivo</h2>
+  <div class="exec">
+    <p><strong>Estado actual.</strong> Revolicuba es una plataforma de clasificados dirigida al mercado cubano, funcional a nivel técnico (Next.js + Cloudflare, ~250 ms TTFB), pero prácticamente <strong>invisible fuera de su propio dominio</strong>. No aparece en Google para búsquedas de "clasificados Cuba", no tiene anuncios activos en Meta Ads Library, su Instagram no es indexado por buscadores, no hay reseñas ni menciones en medios, y no existe una app móvil. En una vertical (marketplace) donde <strong>la masa crítica de usuarios es lo único que importa</strong>, esa ausencia es letal.</p>
+
+    <p><strong>El problema principal.</strong> El negocio compite directamente contra <strong>Revolico</strong>, el líder absoluto del sector desde 2007 (con app en Play Store, cientos de miles de anuncios y notoriedad total), y lo hace con <strong>un nombre casi idéntico al del líder</strong> ("Revolicuba" vs "Revolico"). Eso convierte cualquier esfuerzo de marca en un regalo de SEO al competidor: quien busque "revolico" en Google no aterrizará aquí, y quien encuentre "revolicuba" probablemente asuma que es una versión no oficial del original. No hay canales de crecimiento activos (ni SEO propio, ni ads, ni comunidad, ni contenido, ni email marketing), no hay social proof, y hay señales de amateurismo visibles (errores de copy, mezcla arbitraria CUP/USD, teléfono personal USA como contacto).</p>
+
+    <p><strong>La oportunidad.</strong> Cuba es un mercado donde <strong>Revolico tiene monopolio de facto pero también fricción real</strong> (bloqueos históricos por el gobierno, UX anticuada, sin verificación de usuarios, spam). Un competidor honesto podría diferenciarse en <em>una sola vertical concreta</em> (por ejemplo: solo vehículos, solo alquileres, solo con verificación de vendedor, o solo con pago protegido) en vez de tratar de replicar toda la superficie del líder. Pero <strong>eso exige empezar por un rebranding real</strong>. Sin nombre propio, no hay negocio propio.</p>
+  </div>
+</section>
+
+<!-- ============ SCORE POR ÁREA ============ -->
+<section id="areas">
+  <h2><span class="num">2</span> Puntuación por área</h2>
+  <div class="scores">
+    <div class="score-card"><div class="name">Web y UX</div><div class="val">40 / 100</div><div class="bar b-amber"><div style="width:40%"></div></div></div>
+    <div class="score-card"><div class="name">SEO</div><div class="val">15 / 100</div><div class="bar b-red"><div style="width:15%"></div></div></div>
+    <div class="score-card"><div class="name">Redes Sociales</div><div class="val">20 / 100</div><div class="bar b-red"><div style="width:20%"></div></div></div>
+    <div class="score-card"><div class="name">Anuncios (Meta Ads)</div><div class="val">10 / 100</div><div class="bar b-red"><div style="width:10%"></div></div></div>
+    <div class="score-card"><div class="name">Copy y Comunicación</div><div class="val">35 / 100</div><div class="bar b-red"><div style="width:35%"></div></div></div>
+    <div class="score-card"><div class="name">Oferta y Precios</div><div class="val">30 / 100</div><div class="bar b-red"><div style="width:30%"></div></div></div>
+    <div class="score-card"><div class="name">Customer Journey</div><div class="val">25 / 100</div><div class="bar b-red"><div style="width:25%"></div></div></div>
+    <div class="score-card"><div class="name">Google Business</div><div class="val">N/A</div><div class="bar b-dim"><div style="width:100%"></div></div></div>
+    <div class="score-card"><div class="name">Contenido</div><div class="val">15 / 100</div><div class="bar b-red"><div style="width:15%"></div></div></div>
+    <div class="score-card"><div class="name">Reputación</div><div class="val">10 / 100</div><div class="bar b-red"><div style="width:10%"></div></div></div>
+    <div class="score-card"><div class="name">Coherencia de Marca</div><div class="val">30 / 100</div><div class="bar b-red"><div style="width:30%"></div></div></div>
+    <div class="score-card"><div class="name">vs Competencia</div><div class="val">15 / 100</div><div class="bar b-red"><div style="width:15%"></div></div></div>
+  </div>
+</section>
+
+<!-- ============ INCOHERENCIAS ============ -->
+<section id="incoherencias">
+  <h2><span class="num">3</span> Incoherencias y errores detectados</h2>
+
+  <div class="incoherence">
+    <div class="prio p-alta"></div>
+    <div>
+      <h4>Nombre casi idéntico al líder del mercado (Revolico)</h4>
+      <div class="why">"Revolicuba" es prácticamente indistinguible fonética y visualmente de "Revolico". Toda inversión en branding, SEO y ads terminará posicionando al competidor. En búsquedas Google actuales, cero resultados apuntan a revolicuba.com — todo el share of search se lo lleva Revolico.</div>
+      <div class="fix">Rebranding urgente. Elegir un nombre propio, memorable, con búsqueda "limpia" en Google. O apostar por un nicho vertical (ej. solo autos, solo vivienda, solo verificados) que justifique el reposicionamiento.</div>
+    </div>
+    <span class="tag alta">Prioridad Alta</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-alta"></div>
+    <div>
+      <h4>Mezcla arbitraria de monedas CUP y USD sin explicación</h4>
+      <div class="why">En la home conviven artículos a "1 USD", "1,500 CUP", "75,000 CUP" sin criterio visible. El usuario no sabe si USD es un placeholder, un anuncio real de exportador, o un error. En un mercado con doble moneda como Cuba, esto genera desconfianza inmediata.</div>
+      <div class="fix">Estandarizar visualmente: badge de moneda claro, orden por moneda o filtro, y regla escrita en la política de publicación (¿solo CUP? ¿doble moneda con conversión automática?).</div>
+    </div>
+    <span class="tag alta">Prioridad Alta</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-alta"></div>
+    <div>
+      <h4>Teléfono personal USA como único contacto de soporte</h4>
+      <div class="why">El contacto que aparece es +1 832-244-3762 (código de área Houston, Texas), un número personal. Para una plataforma que aspira a operar como marketplace nacional cubano, comunica amateurismo y falta de estructura. Un usuario en La Habana no llamará a un +1 para reportar un fraude.</div>
+      <div class="fix">Formulario de soporte web + email de dominio (soporte@revolicuba.com ya existe, promoverlo) + canal Telegram/WhatsApp con presencia en el país. Ocultar el número personal.</div>
+    </div>
+    <span class="tag alta">Prioridad Alta</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-alta"></div>
+    <div>
+      <h4>Cero social proof: sin testimonios, reseñas ni cifras</h4>
+      <div class="why">En una plataforma P2P donde el riesgo percibido de estafa es alto, no mostrar "X anuncios activos", "Y usuarios registrados", "Z transacciones completadas este mes", ni un solo testimonio, mata la confianza del primer visitante.</div>
+      <div class="fix">Contadores dinámicos en la home (anuncios totales, tráfico, categoría más activa). Sección de "Historias" o reseñas destacadas. Aunque sea con 20 usuarios reales, comunica actividad.</div>
+    </div>
+    <span class="tag alta">Prioridad Alta</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-alta"></div>
+    <div>
+      <h4>Ningún canal de captación activo (ni SEO, ni ads, ni email)</h4>
+      <div class="why">No hay tráfico orgánico detectable (dominio no rankea). No hay campañas en Meta Ads Library. No hay formulario de suscripción al newsletter. No hay integración de email marketing en el código. Es decir: el negocio depende 100% de tráfico directo o boca a boca, cero apalancamiento.</div>
+      <div class="fix">1 canal a la vez: primero Google Search Console + sitemap + on-page SEO por categoría/provincia. Después newsletter con Brevo/MailerLite. Ads solo cuando ya haya un imán (categorías con inventario real).</div>
+    </div>
+    <span class="tag alta">Prioridad Alta</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-media"></div>
+    <div>
+      <h4>Errores de copy visibles en producción ("De vende" sin descripción)</h4>
+      <div class="why">Publicaciones con títulos rotos, campos vacíos y typos aparecen en la home. Comunica que no hay moderación ni control de calidad, y que los primeros usuarios rebotarán a Revolico donde al menos ven un piso de calidad.</div>
+      <div class="fix">Validación mínima en el formulario de publicar (título ≥8 caracteres, descripción obligatoria, foto obligatoria en ciertas categorías). Sistema de flagging para usuarios y moderación express de las primeras 24 horas.</div>
+    </div>
+    <span class="tag media">Prioridad Media</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-media"></div>
+    <div>
+      <h4>CTA de monetización ("Destaca tu anuncio") sin precio ni landing</h4>
+      <div class="why">Aparece la promesa de destacar pero no dice cuánto cuesta, cómo se paga, en qué moneda, ni qué garantiza (número de impresiones, días, posición). Ningún usuario paga sin conocer el precio y el "qué recibo".</div>
+      <div class="fix">Landing específica con paquetes (24h / 7 días / 30 días), precio en las 2 monedas, ejemplos visuales de dónde aparece el anuncio destacado, y método de pago claro (Zelle, Enzona, saldo, tarjeta).</div>
+    </div>
+    <span class="tag media">Prioridad Media</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-media"></div>
+    <div>
+      <h4>Cache-Control: no-cache, no-store</h4>
+      <div class="why">Las cabeceras HTTP fuerzan a no cachear NADA (<code>cache-control: private, no-cache, no-store, max-age=0, must-revalidate</code>). En un país con conectividad limitada y cara como Cuba, cada byte importa. Se pierde performance real de recarga.</div>
+      <div class="fix">Cachear el listing público con revalidación (SWR/ISR de Next.js: <code>s-maxage=60, stale-while-revalidate=300</code>). El detalle del anuncio puede tener TTL más corto si cambia estado (vendido).</div>
+    </div>
+    <span class="tag media">Prioridad Media</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-media"></div>
+    <div>
+      <h4>Instagram no indexado ni visible en búsquedas orgánicas</h4>
+      <div class="why">La búsqueda <code>site:instagram.com "revolicuba"</code> no devuelve la cuenta. O bien la cuenta está privada, o tiene 0 posts recientes, o no está identificada como cuenta de negocio con enlaces. En cualquier caso, es una red social muerta a efectos de crecimiento.</div>
+      <div class="fix">Cambiar a cuenta de empresa (Meta Business), añadir bio con propuesta clara + link, publicar 3 posts/semana mostrando anuncios destacados de la semana y consejos de compraventa segura.</div>
+    </div>
+    <span class="tag media">Prioridad Media</span>
+  </div>
+
+  <div class="incoherence">
+    <div class="prio p-baja"></div>
+    <div>
+      <h4>Sin política de privacidad, términos ni verificación de identidad visibles</h4>
+      <div class="why">No hay footer con enlaces legales visibles ni proceso claro de cómo se protege al usuario en una transacción. En una vertical de clasificados donde el fraude es el enemigo #1 percibido, no comunicar esto es un lastre.</div>
+      <div class="fix">Página de "Cómo compramos y vendemos seguro" + T&C + política de privacidad + proceso de reporte de anuncio fraudulento en 1 click desde cada tarjeta.</div>
+    </div>
+    <span class="tag baja">Prioridad Baja</span>
+  </div>
+
+</section>
+
+<!-- ============ CUSTOMER JOURNEY ============ -->
+<section id="journey">
+  <h2><span class="num">4</span> Customer Journey completo</h2>
+  <div class="journey">
+    <div class="journey-flow">
+      <div class="stage missing">
+        <div class="st-name">1. Descubrimiento</div>
+        <div class="st-state">Sin SEO, sin ads, sin PR. Nadie sabe que existe.</div>
+      </div>
+      <div class="stage weak">
+        <div class="st-name">2. Primera visita</div>
+        <div class="st-state">Home funcional pero amateur; nombre confunde con Revolico.</div>
+      </div>
+      <div class="stage weak">
+        <div class="st-name">3. Interés</div>
+        <div class="st-state">Categorías OK pero sin ganchos ni inventario destacado real.</div>
+      </div>
+      <div class="stage weak">
+        <div class="st-name">4. Registro/Publicar</div>
+        <div class="st-state">Registro obligatorio; sin lead magnet ni beneficio claro.</div>
+      </div>
+      <div class="stage weak">
+        <div class="st-name">5. Transacción P2P</div>
+        <div class="st-state">Fuera de la plataforma. No hay pago protegido ni verificación.</div>
+      </div>
+      <div class="stage missing">
+        <div class="st-name">6. Post-venta</div>
+        <div class="st-state">No hay emails, no hay reseñas, no hay upsell. Cliente se pierde.</div>
+      </div>
+      <div class="stage missing">
+        <div class="st-name">7. Retención / Referidos</div>
+        <div class="st-state">Cero. Sin newsletter, sin programa de referidos, sin comunidad.</div>
+      </div>
+    </div>
+    <div class="journey-legend">
+      <span><span class="dot miss"></span> Fase inexistente</span>
+      <span><span class="dot w"></span> Fase presente pero débil</span>
+      <span><span class="dot o"></span> Fase sólida</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ANÁLISIS ADS ============ -->
+<section id="ads">
+  <h2><span class="num">5</span> Análisis de anuncios (Meta Ads Library)</h2>
+  <div class="area">
+    <div class="area-head"><h3>Estado de campañas publicitarias</h3><div class="score" style="color:var(--red)">🚨 Sin ads activos</div></div>
+    <p style="color:var(--muted); margin-bottom:12px">La búsqueda directa en la Biblioteca de Anuncios de Meta y en Google no devuelve ninguna campaña activa ni histórica de <strong>revolicuba</strong>. El negocio no está usando publicidad pagada como palanca de crecimiento.</p>
+    <div class="actions">
+      <h5>Recomendación</h5>
+      <ol>
+        <li><strong>No lanzar ads todavía.</strong> Sin marca clara, sin inventario suficiente y sin embudo (email/retargeting), un presupuesto en Meta será dinero perdido.</li>
+        <li><strong>Cuando sí lanzar</strong> (fase 2, tras rebrand y masa mínima): Meta ads geo-segmentados a <strong>cubanos en Miami, Madrid y España</strong> (el mercado que compra desde fuera para familiares en Cuba). Presupuesto piloto ≤ $10/día, mensaje foco: verificación/seguridad como diferencial vs Revolico.</li>
+        <li><strong>Instalar Meta Pixel + Google Analytics 4 YA</strong>, aunque no se anuncie. Recolectar datos ahora ahorra 3 meses cuando se empiece.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COPY ============ -->
+<section id="copy">
+  <h2><span class="num">6</span> Análisis del copy</h2>
+  <div class="area">
+    <div class="area-head"><h3>Cómo habla la marca</h3><div class="score" style="color:var(--red)">35 / 100</div></div>
+    <div class="area-body">
+      <div class="area-col good">
+        <h5>Lo que funciona</h5>
+        <ul>
+          <li>Tono informal y cercano, coherente con el mercado cubano</li>
+          <li>Uso de expresiones locales ("¡COMBOS A FULL!")</li>
+          <li>Slogan directo: "Compra y vende en Cuba, con confianza"</li>
+        </ul>
+      </div>
+      <div class="area-col bad">
+        <h5>Lo que falla</h5>
+        <ul>
+          <li>El slogan promete "confianza" pero no hay ninguna prueba de ella (verificación, testimonios, historial)</li>
+          <li>Ausencia total de diferenciador: ¿por qué elegir esto y no Revolico?</li>
+          <li>CTAs genéricos ("Publicar", "Entrar") sin promesa de resultado</li>
+          <li>Copy inconsistente entre home, categorías y anuncios (mix formal + coloquial + typos)</li>
+          <li>No responde ninguna objeción del usuario (¿es gratis? ¿es seguro? ¿cuántos usuarios?)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="actions">
+      <h5>Ejemplos concretos de reescritura</h5>
+      <ol>
+        <li><strong>H1 actual:</strong> <em>"Compra y vende en Cuba, con confianza"</em> → <strong>H1 propuesto:</strong> <em>"El clasificado cubano donde cada vendedor está verificado por WhatsApp"</em> (si eso es cierto, comunica el diferencial en 12 palabras).</li>
+        <li><strong>CTA actual:</strong> <em>"+ Publicar"</em> → <strong>CTA propuesto:</strong> <em>"Publica tu anuncio gratis en 2 min"</em> (elimina fricción, cuantifica).</li>
+        <li><strong>Bloque "Destaca tu anuncio":</strong> añadir precio y beneficio explícito: <em>"Sale primero durante 7 días: 200 CUP o $2 USD, pago por Zelle o saldo"</em>.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GOOGLE BUSINESS ============ -->
+<section id="google">
+  <h2><span class="num">7</span> Google Business / SEO local</h2>
+  <div class="area">
+    <div class="area-head"><h3>Presencia en Google</h3><div class="score" style="color:var(--red)">Invisible</div></div>
+    <p style="color:var(--muted); margin-bottom:12px">Al ser un marketplace online (no un local físico), Google Business Profile no es imprescindible, pero <strong>hay señales críticas en Google Search que sí lo son</strong>:</p>
+    <div class="area-body">
+      <div class="area-col bad">
+        <h5>Problemas detectados</h5>
+        <ul>
+          <li>El dominio no rankea para ninguna keyword del sector ("clasificados Cuba", "compra venta Cuba", ni siquiera "revolicuba")</li>
+          <li>No hay <code>sitemap.xml</code> descubierto ni evidencia de Google Search Console configurado</li>
+          <li>El nombre entra en canibalización directa con Revolico — cualquier búsqueda parcial se la lleva el competidor</li>
+          <li>Sin datos estructurados schema.org (Product / Offer / Organization) que ayuden al indexado</li>
+        </ul>
+      </div>
+      <div class="area-col good">
+        <h5>Palancas rápidas</h5>
+        <ul>
+          <li>Registrar Search Console + Bing Webmaster hoy mismo</li>
+          <li>Generar sitemap.xml dinámico con todas las categorías y provincias</li>
+          <li>Añadir <code>Product</code> schema a cada anuncio + <code>Organization</code> schema a la home</li>
+          <li>Landing por provincia ("clasificados Habana", "clasificados Santiago") para long-tail</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DESGLOSE POR ÁREA ============ -->
+<section id="detalle">
+  <h2><span class="num">8</span> Desglose detallado por área</h2>
+
+  <div class="area">
+    <div class="area-head"><h3>Web y UX</h3><div class="score" style="color:var(--amber)">40 / 100</div></div>
+    <div class="area-body">
+      <div class="area-col good">
+        <h5>Aciertos</h5>
+        <ul>
+          <li>Stack técnico moderno (Next.js) y CDN global (Cloudflare)</li>
+          <li>TTFB ~250 ms desde US: aceptable</li>
+          <li>Categorías principales bien organizadas y navegables</li>
+          <li>Login por email o teléfono (bajo fricción)</li>
+        </ul>
+      </div>
+      <div class="area-col bad">
+        <h5>Debilidades</h5>
+        <ul>
+          <li>Errores visibles en anuncios ("De vende" sin descripción)</li>
+          <li>Sin lead magnet, sin newsletter, sin pop-up de captación</li>
+          <li>Sin chat ni contacto rápido (WhatsApp/Telegram embebido)</li>
+          <li>Sin footer con info legal (T&C, privacidad, cookies)</li>
+          <li>Cache-Control agresivo penaliza velocidad para el usuario cubano</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="area">
+    <div class="area-head"><h3>Redes Sociales</h3><div class="score" style="color:var(--red)">20 / 100</div></div>
+    <div class="area-body">
+      <div class="area-col good">
+        <h5>Aciertos</h5>
+        <ul>
+          <li>Presencia declarada en 3 canales: Instagram, Facebook, Telegram</li>
+          <li>Telegram es el canal correcto para Cuba (WhatsApp está muy limitado en la isla)</li>
+        </ul>
+      </div>
+      <div class="area-col bad">
+        <h5>Debilidades</h5>
+        <ul>
+          <li>Instagram @revolicuba no aparece en búsquedas orgánicas — cuenta privada, vacía o mal configurada</li>
+          <li>Sin frecuencia de publicación demostrable ni engagement medible</li>
+          <li>Sin coherencia visual verificable entre canales</li>
+          <li>Sin canal de contenido educativo (cómo vender seguro, tips, etc.)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="area">
+    <div class="area-head"><h3>Oferta y Precios</h3><div class="score" style="color:var(--red)">30 / 100</div></div>
+    <div class="area-body">
+      <div class="area-col good">
+        <h5>Aciertos</h5>
+        <ul>
+          <li>Modelo freemium claro en concepto (publicar gratis + destacar de pago)</li>
+          <li>Categorías cubren las 6 verticales típicas del clasificado (autos, casas, empleo, servicios, mascotas, compra-venta general)</li>
+        </ul>
+      </div>
+      <div class="area-col bad">
+        <h5>Debilidades</h5>
+        <ul>
+          <li>Precio del "destaque" no publicado ni benefits claros</li>
+          <li>Método de pago no visible (¿Zelle? ¿Enzona? ¿tarjeta? ¿saldo?)</li>
+          <li>Mezcla CUP/USD sin normalización visual</li>
+          <li>No hay filtros avanzados que agreguen valor vs Revolico</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="area">
+    <div class="area-head"><h3>Contenido</h3><div class="score" style="color:var(--red)">15 / 100</div></div>
+    <div class="area-body">
+      <div class="area-col good">
+        <h5>Aciertos</h5>
+        <ul>
+          <li>Estructura de categorías genera contenido indexable automáticamente</li>
+        </ul>
+      </div>
+      <div class="area-col bad">
+        <h5>Debilidades</h5>
+        <ul>
+          <li>Sin blog activo ni sección de contenido editorial</li>
+          <li>Sin guías del tipo "Cómo vender tu auto en Cuba", "Alquileres en La Habana", etc. (SEO potencial enorme desaprovechado)</li>
+          <li>Sin newsletter ni email de bienvenida</li>
+          <li>Cero contenido en redes que atraiga audiencia nueva</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="area">
+    <div class="area-head"><h3>Reputación y confianza</h3><div class="score" style="color:var(--red)">10 / 100</div></div>
+    <div class="area-body">
+      <div class="area-col good">
+        <h5>Aciertos</h5>
+        <ul>
+          <li>Nada relevante — no hay reputación construida</li>
+        </ul>
+      </div>
+      <div class="area-col bad">
+        <h5>Debilidades</h5>
+        <ul>
+          <li>Cero testimonios visibles</li>
+          <li>Cero menciones en medios cubanos o internacionales</li>
+          <li>Cero reseñas en Trustpilot, Reddit ni foros</li>
+          <li>Sin sistema de verificación ni rating de vendedores</li>
+          <li>Sin sistema de reporte de fraude visible</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ============ PLAN DE ACCIÓN ============ -->
+<section id="plan">
+  <h2><span class="num">9</span> Plan de acción priorizado</h2>
+  <table>
+    <thead>
+      <tr><th>Prioridad</th><th>Acción</th><th>Impacto</th><th>Esfuerzo</th><th>Área</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="prio-cell"><span class="badge b-red2">Crítica</span></td>
+        <td><strong>Decisión estratégica de marca</strong>: rebranding total, o pivot vertical (ej. solo autos, solo vivienda). No se puede seguir compitiendo con nombre calcado del líder.</td>
+        <td><span class="badge b-green2">Muy alto</span></td>
+        <td><span class="badge b-red2">Alto</span></td>
+        <td>Marca</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-red2">Crítica</span></td>
+        <td>Estandarizar monedas en la home y en el flujo de publicar. Añadir badge visual claro por moneda.</td>
+        <td><span class="badge b-green2">Alto</span></td>
+        <td><span class="badge b-green2">Bajo</span></td>
+        <td>Producto</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-red2">Crítica</span></td>
+        <td>Sustituir teléfono personal USA por canal de soporte profesional (email + Telegram + form)</td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td><span class="badge b-green2">Bajo</span></td>
+        <td>Confianza</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-amber2">Alta</span></td>
+        <td>Habilitar Google Search Console + generar sitemap.xml + schema.org (Product/Organization)</td>
+        <td><span class="badge b-green2">Alto</span></td>
+        <td><span class="badge b-green2">Bajo</span></td>
+        <td>SEO</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-amber2">Alta</span></td>
+        <td>Añadir moderación mínima (validaciones en formulario de publicar) + botón "Reportar" en cada tarjeta</td>
+        <td><span class="badge b-green2">Alto</span></td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td>Producto / Confianza</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-amber2">Alta</span></td>
+        <td>Instalar Meta Pixel + GA4 aunque no haya ads todavía. Recoger datos desde hoy.</td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td><span class="badge b-green2">Bajo</span></td>
+        <td>Analítica</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-amber2">Alta</span></td>
+        <td>Publicar precios y beneficios del "Destaca tu anuncio" en landing dedicada</td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td><span class="badge b-green2">Bajo</span></td>
+        <td>Monetización</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-blue2">Media</span></td>
+        <td>Landings por provincia (16 páginas SEO long-tail: /clasificados-habana, /clasificados-santiago-de-cuba, etc.)</td>
+        <td><span class="badge b-green2">Alto</span></td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td>SEO</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-blue2">Media</span></td>
+        <td>Newsletter semanal "Los mejores anuncios de la semana" con Brevo/MailerLite gratis</td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td>Email marketing</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-blue2">Media</span></td>
+        <td>Verificación por SMS/Telegram del vendedor + badge visible en anuncios verificados</td>
+        <td><span class="badge b-green2">Alto</span></td>
+        <td><span class="badge b-red2">Alto</span></td>
+        <td>Producto</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-blue2">Media</span></td>
+        <td>Activar Instagram como cuenta de negocio, 3 posts/semana con anuncios destacados</td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td>Social</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-blue2">Media</span></td>
+        <td>Página institucional "Cómo compramos y vendemos seguro" + T&C + privacidad</td>
+        <td><span class="badge b-amber2">Medio</span></td>
+        <td><span class="badge b-green2">Bajo</span></td>
+        <td>Legal / Confianza</td>
+      </tr>
+      <tr>
+        <td class="prio-cell"><span class="badge b-green2">Baja</span></td>
+        <td>App móvil Android (después de conseguir masa crítica de anuncios)</td>
+        <td><span class="badge b-green2">Alto</span></td>
+        <td><span class="badge b-red2">Alto</span></td>
+        <td>Producto</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ QUICK WINS ============ -->
+<section id="quickwins">
+  <h2><span class="num">10</span> Quick wins — Para hacer esta semana</h2>
+  <div class="qw-grid">
+    <div class="qw">
+      <h4>1. Cambiar el teléfono de contacto</h4>
+      <p>Sustituir el número personal +1 832 por un canal profesional: form de soporte web + Telegram del proyecto + email <code>soporte@revolicuba.com</code> destacado.</p>
+      <div class="meta"><span>Resultado: +confianza</span><span>Tiempo: 1 hora</span></div>
+    </div>
+    <div class="qw">
+      <h4>2. Google Search Console + sitemap</h4>
+      <p>Registrar el dominio, generar sitemap.xml dinámico con Next.js, enviarlo. Es lo mínimo para empezar a existir en Google.</p>
+      <div class="meta"><span>Resultado: indexado orgánico</span><span>Tiempo: 2-3 horas</span></div>
+    </div>
+    <div class="qw">
+      <h4>3. Corregir anuncios rotos visibles</h4>
+      <p>Revisar la home, ocultar/eliminar anuncios con títulos truncados, sin descripción o obviamente mock. La primera impresión importa más que 10 mejoras futuras.</p>
+      <div class="meta"><span>Resultado: +profesionalismo</span><span>Tiempo: 1 hora</span></div>
+    </div>
+    <div class="qw">
+      <h4>4. Publicar precios del "destaque"</h4>
+      <p>Crear una landing simple con planes (24h / 7 días / 30 días), precio en CUP y USD, método de pago (Zelle / Enzona), ejemplos visuales del destaque en acción.</p>
+      <div class="meta"><span>Resultado: primeros ingresos</span><span>Tiempo: 4 horas</span></div>
+    </div>
+    <div class="qw">
+      <h4>5. Instalar Meta Pixel + GA4</h4>
+      <p>Aunque no lances ads todavía, empezar a recoger datos de comportamiento HOY. En 3 meses tendrás base para tomar decisiones.</p>
+      <div class="meta"><span>Resultado: datos accionables</span><span>Tiempo: 1 hora</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COMPETENCIA ============ -->
+<section id="competencia">
+  <h2><span class="num">11</span> Comparativa con competencia</h2>
+  <div class="comparison">
+    <table>
+      <thead>
+        <tr>
+          <th>Dimensión</th>
+          <th>Revolicuba</th>
+          <th>Revolico <span style="color:var(--dim); font-weight:400">(líder)</span></th>
+          <th>Cubísima</th>
+          <th>Bachecubano</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Antigüedad</td><td>&lt; 2 años</td><td>Desde 2007</td><td>&gt; 10 años</td><td>&gt; 8 años</td></tr>
+        <tr><td>Notoriedad en Google</td><td class="check no">✗</td><td class="check yes">✓✓✓</td><td class="check yes">✓✓</td><td class="check partial">✓</td></tr>
+        <tr><td>App móvil oficial</td><td class="check no">✗</td><td class="check yes">✓ (Play Store)</td><td class="check no">✗</td><td class="check no">✗</td></tr>
+        <tr><td>Reseñas / cobertura de prensa</td><td class="check no">✗</td><td class="check yes">✓ (CiberCuba, Martí, elTOQUE, etc.)</td><td class="check partial">Alguna</td><td class="check partial">Alguna</td></tr>
+        <tr><td>Meta Ads activos</td><td class="check no">✗</td><td class="check partial">Intermitente</td><td class="check no">✗</td><td class="check no">✗</td></tr>
+        <tr><td>Social proof visible</td><td class="check no">✗</td><td class="check partial">Volumen implícito</td><td class="check no">✗</td><td class="check no">✗</td></tr>
+        <tr><td>Verificación de vendedores</td><td class="check no">✗</td><td class="check no">✗</td><td class="check no">✗</td><td class="check no">✗</td></tr>
+        <tr><td>Pago protegido</td><td class="check no">✗</td><td class="check no">✗</td><td class="check no">✗</td><td class="check no">✗</td></tr>
+        <tr><td>Blog / contenido SEO</td><td class="check no">✗</td><td class="check partial">Blog en Tumblr</td><td class="check no">✗</td><td class="check no">✗</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="area" style="margin-top:16px">
+    <h5 style="color:var(--purple); text-transform:uppercase; letter-spacing:.05em; font-size:.8rem; margin-bottom:12px">💡 Hueco competitivo detectado</h5>
+    <p style="font-size:.95rem">Ni Revolico ni sus competidores ofrecen <strong>verificación de vendedores</strong> ni <strong>pago protegido</strong>. Ese es el hueco real. Un marketplace cubano con "cada vendedor verificado por Telegram/SMS + reseñas visibles" tiene una historia diferente que contar, con o sin app propia. Es una tesis que sostiene un rebrand y da razón de ser.</p>
+  </div>
+</section>
+
+<footer>
+  Auditoría generada el 1 de julio de 2026 · kit-auditoria-negocio (Claude Code Skill) · <a href="https://revolicuba.com" target="_blank">revolicuba.com</a>
+</footer>
+
+</div>
+</body>
+</html>
